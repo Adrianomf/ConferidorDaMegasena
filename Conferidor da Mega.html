@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conferidor da Mega</title>
+<meta name="claude:search" content="Conferidor de jogos da Mega-Sena ao vivo. A pessoa cadastra os jogos, toca em cada número sorteado num painel de 1 a 60 e vê os acertos de cada jogo na hora, com aviso de quadra, quina e sena. Painel verde com bolas brancas e lista ordenada por acertos. Também: conferência de loteria, volante, bolão.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1712);--ink:light-dark(#10231a,#eaf4ee);--dim:light-dark(#52635a,#a3b5ab);--line:light-dark(#d5dfd9,#294036);--hit:light-dark(#0a7a4d,#2fbd80);--hitink:light-dark(#fff,#05150d);--gold:#ffd23f;--field:light-dark(#fff,#13231b);--err:light-dark(#a8211b,#ff9c92)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1{font:700 34px/1.05 "Barlow Semi Condensed",sans-serif}
+h2{font:700 24px/1.1 "Barlow Semi Condensed",sans-serif}
+h3{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+button{font:600 16px/1.2 Barlow,system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.draw{background:#07573a;color:#fff;padding:24px 16px}
+.in{max-width:560px;margin:auto;display:grid;gap:18px}
+.balls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.balls li{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:700 clamp(22px,6vw,34px)/1 "Barlow Semi Condensed",sans-serif;border:2px dashed #6fae93;color:#9fceb8}
+.balls li.on{border:0;background:#fff;color:#07573a;box-shadow:inset -5px -6px 0 #d3e5dc}
+.balls li.last{background:var(--gold);color:#2b2200;box-shadow:inset -5px -6px 0 #e0b11c}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.grid button{padding:0;border:0;border-radius:6px;background:#0d6f4b;color:#fff;font:600 18px/1 "Barlow Semi Condensed",sans-serif}
+.grid button[aria-pressed=true]{background:#fff;color:#07573a;font-weight:700;opacity:1}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#sum{font-size:17px;font-weight:500}
+.games{padding:24px 16px 48px}
+.games>div{max-width:760px;margin:auto;display:grid;gap:18px}
+.dim{color:var(--dim);font-size:14px}
+form{display:grid;gap:10px;border:1px solid var(--line);border-radius:10px;padding:16px}
+label{font-weight:600}
+textarea{width:100%;min-height:120px;font:500 17px/1.5 Barlow,system-ui,sans-serif;padding:10px;border:1px solid var(--dim);border-radius:8px;background:var(--field);color:inherit;resize:vertical}
+.main{background:var(--hit);color:var(--hitink);border-color:transparent}
+#msg{white-space:pre-line}#msg.bad{color:var(--err)}
+#list{list-style:none;margin:0;padding:0}
+#list li{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px}
+.n{font:700 48px/1 "Barlow Semi Condensed",sans-serif;text-align:center}
+.n small{display:block;font:500 13px/1.2 Barlow,sans-serif;color:var(--dim)}
+.nums{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.nums span{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 18px/1 "Barlow Semi Condensed",sans-serif;border:1px solid var(--line)}
+.nums .hit{background:var(--hit);color:var(--hitink);border:0;font-weight:700}
+.st{font-weight:500}
+.prize{background:var(--gold);color:#2b2200;border-radius:6px;padding:2px 8px;font-weight:600;justify-self:start;display:inline-block}
+.out .n,.out .st{color:var(--dim)}
+.act button{border:0;padding:8px 10px 8px 0;color:var(--dim);font-size:15px;text-decoration:underline;text-underline-offset:3px}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:420px;margin:auto;background:#10231a;color:#fff;border:1px solid #3d5a4c;border-radius:10px;padding:8px 8px 8px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+@media(min-width:1000px){body{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);min-height:100vh}.draw{padding:40px 32px}.draw .in{position:sticky;top:40px}.games{padding:40px 32px}}
+</style>
+</head>
+<body>
+<section class="draw"><div class="in">
+  <h1>Conferidor da Mega</h1>
+  <ol class="balls" id="balls" aria-label="Números sorteados"></ol>
+  <p id="sum" role="status"></p>
+  <div class="grid" id="grid" role="group" aria-label="Toque no número sorteado"></div>
+  <div class="row">
+    <button id="undo" type="button">Desfazer último</button>
+    <button id="clear" type="button">Limpar sorteio</button>
+    <button id="keep" type="button" hidden>Cancelar</button>
+  </div>
+</div></section>
+<main class="games"><div>
+  <div class="row" style="justify-content:space-between">
+    <h2 id="count">Meus jogos</h2>
+    <button id="add" type="button">Adicionar jogos</button>
+  </div>
+  <form id="form" hidden>
+    <label for="txt" id="lab">Cole ou digite um jogo por linha</label>
+    <textarea id="txt" spellcheck="false" autocomplete="off" aria-describedby="help msg" placeholder="Jogo 1: 04 12 23 35 47 58"></textarea>
+    <p class="dim" id="help">De 6 a 20 números por jogo. O nome antes dos dois pontos é opcional.</p>
+    <div class="row"><button class="main" id="save">Salvar jogos</button><button type="button" id="cancel">Fechar</button></div>
+  </form>
+  <p id="msg" role="status" hidden></p>
+  <p id="empty">Nenhum jogo cadastrado ainda. Cole seus jogos no campo acima.</p>
+  <ul id="list"></ul>
+  <p class="dim"><span id="sync"></span> Vale como resultado oficial somente a conferência da Caixa.</p>
+</div></main>
+<div id="toast" hidden><span id="tmsg"></span><button id="tundo" type="button">Desfazer</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='conferidor-mega-v1',DRAW='sorteio/atual';
+// server: última cópia vinda da conta. pend: mudanças ainda não salvas nela (null = apagar).
+let server={},pend={},db=null,busy=false,mode='wait',editing=null,trash=null,timer=0;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){server=s.server||{};pend=s.pend||{}}}catch{}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({server,pend}))}catch{}};
+const clean=a=>Array.isArray(a)?[...new Set(a.filter(n=>Number.isInteger(n)&&n>0&&n<61))]:[];
+const view=()=>({...server,...pend});
+const draws=()=>clean(view()[DRAW]?.nums).slice(0,6);
+const games=()=>Object.entries(view()).filter(([k,v])=>v&&k.startsWith('jogos/')).map(([k,v])=>({k,nome:String(v.nome||'Jogo'),ord:+v.ord||0,nums:clean(v.nums).sort((a,b)=>a-b)})).sort((a,b)=>a.ord-b.ord);
+
+function put(path,data){pend[path]=data;store();render();flush()}
+async function flush(){
+  if(!db||busy)return;busy=true;
+  try{for(let k;(k=Object.keys(pend)[0]);){
+    const v=pend[k];
+    if(v)await db.doc(k).set(v);else await db.doc(k).delete();
+    if(v)server[k]=v;else delete server[k];
+    if(pend[k]===v)delete pend[k];
+    store();
+  }mode='ok'}catch(e){mode='err';setTimeout(flush,5000)}
+  busy=false;sync();
+}
+function sync(){$('sync').textContent={wait:'Conectando à sua conta…',ok:'Tudo salvo na sua conta.',local:'Salvo somente neste aparelho.',err:'Salvo neste aparelho; tentando salvar na conta de novo.'}[mode]}
+
+const P={4:'Quadra',5:'Quina',6:'Sena'};
+function status(h,d){
+  const max=h+6-d;
+  if(!d)return['Aguardando o sorteio',''];
+  if(d===6||h===6)return h>3?[P[h]+'!','prize']:['Não premiado','out'];
+  const can=max===6?'ainda pode fazer a sena':max===5?'ainda pode chegar à quina':'ainda pode fazer a quadra';
+  if(h>3)return[P[h]+' garantida, '+can,'prize'];
+  return max>3?[can[0].toUpperCase()+can.slice(1),'']:['Sem chance de prêmio','out'];
+}
+function render(){
+  const D=draws(),G=games().map(g=>({...g,h:g.nums.filter(n=>D.includes(n)).length})),d=D.length;
+  $('balls').innerHTML=Array.from({length:6},(_,i)=>i<d?`<li class="on${i===d-1?' last':''}">${p2(D[i])}</li>`:`<li>${i+1}ª</li>`).join('');
+  for(const b of $('grid').children){const on=D.includes(+b.value);b.setAttribute('aria-pressed',on);b.disabled=d===6&&!on}
+  $('undo').disabled=$('clear').disabled=!d;
+  if(!d)ask(false);
+  const best=Math.max(0,...G.map(g=>g.h)),sena=G.filter(g=>g.h+6-d===6).length,win=[6,5,4].map(x=>[x,G.filter(g=>g.h===x).length]).filter(x=>x[1]);
+  $('sum').textContent=!d?'Toque no número assim que ele sair.':!G.length?`${d} de 6 números. Cadastre seus jogos para ver os acertos.`:d===6?(win.length?'Fim do sorteio. Você fez '+win.map(([x,c])=>`${c} ${P[x].toLowerCase()}${c>1?'s':''}`).join(' e ')+'!':`Fim do sorteio. Nenhum jogo premiado; o melhor fez ${best} ${best===1?'acerto':'acertos'}.`):`${d} de 6 números. Melhor jogo: ${best} ${best===1?'acerto':'acertos'}. ${sena===0?'Nenhum jogo pode mais fazer a sena.':sena===1?'1 jogo ainda pode fazer a sena.':sena+' jogos ainda podem fazer a sena.'}`;
+  $('count').textContent=G.length?`Meus jogos (${G.length})`:'Meus jogos';
+  $('empty').hidden=!!G.length;
+  if(!G.length)$('form').hidden=false;
+  G.sort((a,b)=>b.h-a.h||a.ord-b.ord);
+  $('list').innerHTML=G.map(g=>{const[t,c]=status(g.h,d);return`<li class="${c==='out'?c:''}"><div class="n">${g.h}<small>${g.h===1?'acerto':'acertos'}</small></div><div><h3>${esc(g.nome)}</h3><div class="nums">${g.nums.map(n=>`<span class="${D.includes(n)?'hit':''}">${p2(n)}</span>`).join('')}</div><p class="${c==='prize'?c:'st'}">${t}</p><div class="act"><button type="button" data-a="edit" data-k="${esc(g.k)}" aria-label="Corrigir ${esc(g.nome)}">Corrigir</button> <button type="button" data-a="del" data-k="${esc(g.k)}" aria-label="Apagar ${esc(g.nome)}">Apagar</button></div></div></li>`}).join('');
+  sync();
+}
+
+function parse(line){
+  let nome='',s=line.trim(),m;
+  if((m=s.match(/^([^:]+):(.*)$/))){nome=m[1].trim();s=m[2]}
+  else if((m=s.match(/^((?:jogo|aposta|cartela|volante|bol[aã]o)\s*(?:n?[º°.]\s*)?\d+)(?:\s*[-–—.)]+\s*|\s+)(.*)$/i))){nome=m[1];s=m[2]}
+  else if((m=s.match(/^(\d+)\s*[)º°]\s*(.*)$/))){nome='Jogo '+m[1];s=m[2]}
+  else if((m=s.match(/^([^\d]*\p{L}[^\d]*)(.*)$/u))){nome=m[1].replace(/[\s\-–—]+$/,'').trim();s=m[2]}
+  if(/^\d+$/.test(nome))nome='Jogo '+nome;
+  const nums=(s.match(/\d+/g)||[]).flatMap(t=>t.length>2&&t.length%2===0?t.match(/../g):[t]).map(Number);
+  const bad=nums.filter(n=>n<1||n>60),rep=nums.filter((n,i)=>nums.indexOf(n)!==i);
+  const err=/[a-z]/i.test(s)?'há letras no meio dos números':bad.length?`${bad.join(', ')} não existe na Mega-Sena`:rep.length?`o ${p2(rep[0])} está repetido`:nums.length<6?`tem ${nums.length} ${nums.length===1?'número':'números'}, o mínimo é 6`:nums.length>20?`tem ${nums.length} números, o máximo é 20`:'';
+  return{nome:nome.slice(0,60),nums:nums.sort((a,b)=>a-b),err,line};
+}
+function say(t,bad){$('msg').textContent=t;$('msg').hidden=!t;$('msg').className=bad?'bad':''}
+function open(k){
+  editing=k;const g=k&&games().find(x=>x.k===k);
+  $('form').hidden=false;$('lab').textContent=k?'Corrija o jogo':'Cole ou digite um jogo por linha';
+  $('save').textContent=k?'Salvar correção':'Salvar jogos';
+  if(g)$('txt').value=g.nome+': '+g.nums.map(p2).join(' ');
+}
+function close(){editing=null;$('txt').value='';open(null);$('form').hidden=games().length>0}
+
+$('grid').innerHTML=Array.from({length:60},(_,i)=>`<button type="button" value="${i+1}">${p2(i+1)}</button>`).join('');
+$('grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.value,D=draws();
+  if(D.includes(n))put(DRAW,{nums:D.filter(x=>x!==n)});else if(D.length<6)put(DRAW,{nums:[...D,n]})};
+$('undo').onclick=()=>put(DRAW,{nums:draws().slice(0,-1)});
+let sure=false;
+function ask(v){sure=v;$('clear').textContent=v?'Sim, limpar os números':'Limpar sorteio';$('keep').hidden=!v}
+$('clear').onclick=()=>{if(!sure)return ask(true);ask(false);put(DRAW,{nums:[]})};
+$('keep').onclick=()=>ask(false);
+$('add').onclick=()=>{if(editing)$('txt').value='';open(null);say('');$('txt').focus()};
+$('cancel').onclick=()=>{close();say('')};
+$('form').onsubmit=e=>{e.preventDefault();
+  const L=$('txt').value.split(/\r?\n/).filter(l=>l.trim()).map(parse);
+  if(!L.length)return say('Digite pelo menos um jogo.',true);
+  const old=games();
+  if(editing){
+    const g=old.find(x=>x.k===editing),l=L[0];
+    if(L.length>1)return say('Na correção, deixe só um jogo.',true);
+    if(l.err)return say('Não salvei: '+l.err+'.',true);
+    put(editing,{nome:l.nome||g?.nome||'Jogo',nums:l.nums,ord:g?.ord||Date.now()});close();return say('Jogo corrigido.');
+  }
+  const ok=L.filter(l=>!l.err),no=L.filter(l=>l.err),seen=new Set(old.map(g=>g.nums.join()));let dup=0,t=Math.max(Date.now(),...old.map(g=>g.ord+1));
+  ok.forEach((l,i)=>{const s=l.nums.join();if(seen.has(s))dup++;seen.add(s);
+    pend['jogos/j'+(t+i)+Math.random().toString(36).slice(2,6)]={nome:l.nome||'Jogo '+(old.length+i+1),nums:l.nums,ord:t+i}});
+  store();render();flush();
+  if(no.length)$('txt').value=no.map(l=>l.line).join('\n');else close();
+  say([ok.length?`${ok.length} ${ok.length===1?'jogo salvo':'jogos salvos'}.`:'',dup?`Atenção: ${dup} ${dup===1?'jogo tem':'jogos têm'} os mesmos números de outro.`:'',...no.map(l=>`Não salvei "${l.line.trim()}": ${l.err}.`)].filter(Boolean).join('\n'),no.length>0);
+};
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+  if(b.dataset.a==='edit'){open(k);say('');$('txt').focus();$('form').scrollIntoView({block:'center'});return}
+  const v=view()[k];if(!v)return;trash=[k,v];if(editing===k)close();put(k,null);
+  $('tmsg').textContent=(v.nome||'Jogo')+' apagado.';$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,8000)};
+$('tundo').onclick=()=>{if(trash)put(...trash);trash=null;$('toast').hidden=true};
+
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({t:$('txt').value,e:editing,o:!$('form').hidden}));
+const boot=s=>{if(s?.o){open(s.e||null);$('txt').value=s.t||''}};
+render();
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+
+(async()=>{
+  const slow=setTimeout(()=>{if(mode==='wait'){mode='local';sync()}},10000);
+  try{db=await window.claude?.use?.('db')||null}catch{}
+  if(!db){clearTimeout(slow);mode='local';return sync()}
+  const take=(pre,fill)=>s=>{
+    if(s.metadata?.fromCache)return;
+    clearTimeout(slow);const o={};fill(s,o);
+    for(const k of Object.keys(server))if(k.startsWith(pre))delete server[k];
+    Object.assign(server,o);if(mode!=='err')mode='ok';store();render();
+  };
+  const bad=()=>{mode='err';sync()};
+  db.collection('jogos').onSnapshot(take('jogos/',(s,o)=>s.docs.forEach(d=>o['jogos/'+d.id]=d.data())),bad);
+  db.collection('sorteio').onSnapshot(take('sorteio/',(s,o)=>s.docs.forEach(d=>o['sorteio/'+d.id]=d.data())),bad);
+  flush();
+})();
+}
+</script>
+</body>
+</html>
